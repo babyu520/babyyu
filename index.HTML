@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>豆瓣 · 电影社区</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            transition: background 0.2s ease;
+        }
+
+        /* 主题变量 */
+        :root {
+            --bg-page: #f5f5f0;
+            --bg-card: rgba(255, 255, 255, 0.85);
+            --bg-nav: rgba(255, 255, 245, 0.78);
+            --backdrop-blur: blur(16px);
+            --text-primary: #1f2e2a;
+            --text-secondary: #5c6b66;
+            --border-light: rgba(224, 227, 224, 0.6);
+            --accent: #42bd56;
+            --accent-dark: #2e8b47;
+            --star-active: #ffac2f;
+            --star-inactive: #d4d4d4;
+            --shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        body.dark {
+            --bg-page: #121212;
+            --bg-card: rgba(30, 30, 35, 0.88);
+            --bg-nav: rgba(20, 20, 25, 0.8);
+            --text-primary: #f0f0f0;
+            --text-secondary: #b0b0b0;
+            --border-light: rgba(60, 60, 70, 0.6);
+            --accent: #5dd976;
+        }
+
+        body.custom-theme {
+            --accent: var(--custom-primary, #42bd56);
+        }
+
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: var(--backdrop-blur);
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 0 16px 80px;
+        }
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-nav);
+            backdrop-filter: var(--backdrop-blur);
+            border-radius: 0 0 28px 28px;
+            padding: 12px 0;
+            margin-bottom: 20px;
+        }
+
+        .nav-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 0 4px;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        .logo i { margin-right: 6px; }
+
+        .user-area {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .theme-ctrl {
+            display: flex;
+            gap: 6px;
+            background: rgba(0,0,0,0.05);
+            backdrop-filter: blur(4px);
+            padding: 4px 10px;
+            border-radius: 40px;
+        }
+        .theme-btn {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 30px;
+            background: transparent;
+            cursor: pointer;
+        }
+        .custom-color-picker {
+            display: flex;
+            align-items: center;
+        }
+        #customPrimaryColor {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 2px solid var(--border-light);
+            cursor: pointer;
+        }
+
+        .nav-links {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 12px;
+            padding: 0 8px;
+        }
+        .nav-links a {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+            padding: 6px 0;
+            text-align: center;
+            flex: 1;
+            transition: 0.2s;
+        }
+        .nav-links a.active-link {
+            color: var(--accent);
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .search-bar {
+            margin: 12px 0 20px;
+        }
+        .search-input {
+            width: 100%;
+            padding: 12px 18px;
+            border-radius: 40px;
+            border: 1px solid var(--border-light);
+            background: var(--bg-card);
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        .movie-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(8px);
+            border-radius: 24px;
+            overflow: hidden;
+            transition: transform 0.2s;
+            cursor: pointer;
+            border: 1px solid var(--border-light);
+        }
+        .movie-card:active { transform: scale(0.97); }
+        .poster {
+            aspect-ratio: 2 / 3;
+            background: #dadcd2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .poster img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .movie-info {
+            padding: 10px;
+        }
+        .movie-title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .rating-stars {
+            color: var(--star-active);
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+        }
+        .wishlist-btn {
+            margin-top: 8px;
+            background: rgba(0,0,0,0.05);
+            border: 1px solid var(--border-light);
+            padding: 5px;
+            width: 100%;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+        .wishlist-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .star-rating {
+            display: flex;
+            gap: 8px;
+            margin: 12px 0;
+        }
+        .star {
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .star.active-star {
+            color: var(--star-active);
+        }
+        .star.inactive-star {
+            color: var(--star-inactive);
+        }
+
+        .detail-container {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border-radius: 32px;
+            padding: 20px;
+        }
+        .detail-header {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+        .detail-poster {
+            width: 130px;
+            aspect-ratio: 2/3;
+            border-radius: 20px;
+            background: #cbd5c3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .detail-poster img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-light);
+            padding: 8px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+            color: var(--text-primary);
+        }
+        .fab-upload {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--accent);
+            width: 54px;
+            height: 54px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 200;
+            color: white;
+            font-size: 24px;
+            border: none;
+            cursor: pointer;
+        }
+        .modal-glass {
+            background: var(--bg-card);
+            backdrop-filter: blur(32px);
+            border-radius: 32px;
+            padding: 24px;
+            width: 90%;
+            max-width: 360px;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 28px;
+            border: 1px solid var(--border-light);
+            background: rgba(0,0,0,0.03);
+            color: var(--text-primary);
+        }
+        .profile-section {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 20px;
+        }
+        .wishlist-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .mini-movie {
+            width: 110px;
+            background: rgba(0,0,0,0.1);
+            border-radius: 20px;
+            padding: 8px;
+            text-align: center;
+            position: relative;
+        }
+        .edit-mini {
+            position: absolute;
+            top: 4px;
+            right: 8px;
+            background: var(--accent);
+            border-radius: 20px;
+            padding: 2px 6px;
+            font-size: 10px;
+            cursor: pointer;
+            color: white;
+        }
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 0.7rem;
+        }
+        .error-msg {
+            color: #e74c3c;
+            font-size: 0.75rem;
+            margin-top: 8px;
+            text-align: center;
+        }
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="navbar glass-card">
+        <div class="nav-top">
+            <div class="logo"><i class="fas fa-film"></i> 豆瓣</div>
+            <div class="user-area">
+                <div class="theme-ctrl">
+                    <button class="theme-btn" data-theme="light">🌞</button>
+                    <button class="theme-btn" data-theme="dark">🌙</button>
+                    <button class="theme-btn" data-theme="custom">🎨</button>
+                    <div class="custom-color-picker"><input type="color" id="customPrimaryColor" value="#42bd56"></div>
+                </div>
+                <div id="authStatus">
+                    <span id="usernameDisplay">未登录</span>
+                    <button id="loginBtn" class="btn-primary" style="padding:5px 12px; font-size:12px;">登录</button>
+                    <button id="logoutBtn" style="display:none; background:#aaa; padding:5px 12px; border-radius:30px;">退出</button>
+                </div>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="#" data-nav="home" class="active-link"><i class="fas fa-home"></i> 首页</a>
+            <a href="#" data-nav="discover"><i class="fas fa-compass"></i> 发现</a>
+            <a href="#" data-nav="ranking"><i class="fas fa-chart-line"></i> 排行榜</a>
+            <a href="#" data-nav="profile"><i class="fas fa-user"></i> 我的</a>
+        </div>
+    </div>
+    <div class="search-bar">
+        <input type="text" id="searchInput" class="search-input" placeholder="搜索电影、影人...">
+    </div>
+    <div id="mainView"></div>
+    <div class="footer">© 豆瓣风格社区 | 可编辑电影 · 自由评分</div>
+</div>
+<button class="fab-upload" id="fabUploadBtn"><i class="fas fa-plus"></i></button>
+
+<!-- 上传/编辑电影共用模态框 -->
+<div id="editMovieModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px); justify-content:center; align-items:center; z-index:1000;">
+    <div class="modal-glass">
+        <h3 id="modalTitle">编辑电影</h3>
+        <div class="form-group"><input type="text" id="editMovieTitle" placeholder="电影名称 *"></div>
+        <div class="form-group"><input type="text" id="editMovieYear" placeholder="年份 *"></div>
+        <div class="form-group"><input type="text" id="editMovieDirector" placeholder="导演"></div>
+        <div class="form-group"><textarea id="editMovieDesc" rows="2" placeholder="简介"></textarea></div>
+        <div class="form-group">
+            <input type="file" id="editMoviePoster" accept="image/*">
+            <img id="editPosterPreview" style="display:none; width:100%; border-radius:20px; margin-top:8px;">
+        </div>
+        <button id="confirmEditBtn" class="btn-primary" style="width:100%">保存修改</button>
+        <button id="closeEditModal" style="margin-top:12px; background:none; width:100%;">取消</button>
+    </div>
+</div>
+
+<!-- 登录模态框 -->
+<div id="loginModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px); justify-content:center; align-items:center; z-index:1001;">
+    <div class="modal-glass">
+        <h3>登录 / 注册</h3>
+        <div class="form-group"><input type="text" id="modalUsername" placeholder="用户名" autocomplete="off"></div>
+        <div class="form-group"><input type="password" id="modalPassword" placeholder="密码" autocomplete="off"></div>
+        <div id="loginError" class="error-msg"></div>
+        <button id="modalConfirmBtn" class="btn-primary" style="width:100%">进入豆瓣</button>
+        <button id="modalClose" style="margin-top:12px; background:none;">取消</button>
+    </div>
+</div>
+
+<script>
+    // ---------- 存储系统 ----------
+    const STORAGE = {
+        USERS: 'db_users',
+        MOVIES: 'db_movies',
+        RATINGS: 'db_ratings',
+        REVIEWS: 'db_reviews',
+        WISHLIST: 'db_wishlist',
+        SESSION: 'current_user'
+    };
+    const defaultMovies = [
+        { id: 1, title: "肖申克的救赎", year: 1994, director: "弗兰克·德拉邦特", description: "希望让人自由。", posterBase64: "", rating: 9.7, uploadedBy: null },
+        { id: 2, title: "霸王别姬", year: 1993, director: "陈凯歌", description: "风华绝代。", posterBase64: "", rating: 9.6, uploadedBy: null },
+        { id: 3, title: "阿甘正传", year: 1994, director: "罗伯特·泽米吉斯", description: "人生就像巧克力。", posterBase64: "", rating: 9.5, uploadedBy: null },
+        { id: 4, title: "星际穿越", year: 2014, director: "诺兰", description: "爱穿越时空。", posterBase64: "", rating: 9.4, uploadedBy: null },
+        { id: 5, title: "寄生虫", year: 2019, director: "奉俊昊", description: "阶级寓言。", posterBase64: "", rating: 8.9, uploadedBy: null },
+        { id: 6, title: "泰坦尼克号", year: 1997, director: "卡梅隆", description: "永恒的爱。", posterBase64: "", rating: 9.4, uploadedBy: null },
+        { id: 7, title: "盗梦空间", year: 2010, director: "诺兰", description: "梦境迷宫。", posterBase64: "", rating: 9.3, uploadedBy: null },
+        { id: 8, title: "绿皮书", year: 2018, director: "彼得·法拉利", description: "温暖之旅。", posterBase64: "", rating: 8.9, uploadedBy: null },
+        { id: 9, title: "疯狂动物城", year: 2016, director: "拜伦·霍华德", description: "梦想之城。", posterBase64: "", rating: 9.2, uploadedBy: null },
+        { id: 10, title: "让子弹飞", year: 2010, director: "姜文", description: "霸气外露。", posterBase64: "", rating: 9.1, uploadedBy: null }
+    ];
+
+    function initData() {
+        if (!localStorage.getItem(STORAGE.MOVIES)) localStorage.setItem(STORAGE.MOVIES, JSON.stringify(defaultMovies));
+        if (!localStorage.getItem(STORAGE.USERS)) localStorage.setItem(STORAGE.USERS, JSON.stringify([{ id: 1, username: "影迷阿豆", password: "123" }]));
+        if (!localStorage.getItem(STORAGE.RATINGS)) localStorage.setItem(STORAGE.RATINGS, "[]");
+        if (!localStorage.getItem(STORAGE.REVIEWS)) localStorage.setItem(STORAGE.REVIEWS, "[]");
+        if (!localStorage.getItem(STORAGE.WISHLIST)) localStorage.setItem(STORAGE.WISHLIST, "[]");
+    }
+    function getMovies() { return JSON.parse(localStorage.getItem(STORAGE.MOVIES)); }
+    function saveMovies(m) { localStorage.setItem(STORAGE.MOVIES, JSON.stringify(m)); }
+    function getRatings() { return JSON.parse(localStorage.getItem(STORAGE.RATINGS)); }
+    function saveRatings(r) { localStorage.setItem(STORAGE.RATINGS, JSON.stringify(r)); }
+    function getReviews() { return JSON.parse(localStorage.getItem(STORAGE.REVIEWS)); }
+    function saveReviews(r) { localStorage.setItem(STORAGE.REVIEWS, JSON.stringify(r)); }
+    function getWishlist() { return JSON.parse(localStorage.getItem(STORAGE.WISHLIST)); }
+    function saveWishlist(w) { localStorage.setItem(STORAGE.WISHLIST, JSON.stringify(w)); }
+    function getUsers() { return JSON.parse(localStorage.getItem(STORAGE.USERS)); }
+
+    function getCurrentUser() {
+        let uid = localStorage.getItem(STORAGE.SESSION);
+        if (!uid) return null;
+        return getUsers().find(u => u.id == uid) || null;
+    }
+
+    function loginUser(username, password) {
+        let users = getUsers();
+        let user = users.find(u => u.username === username && u.password === password);
+        if (!user) {
+            user = { id: Date.now(), username, password };
+            users.push(user);
+            localStorage.setItem(STORAGE.USERS, JSON.stringify(users));
+            return { success: true, user, isNew: true };
+        }
+        return { success: true, user, isNew: false };
+    }
+    function logout() { localStorage.removeItem(STORAGE.SESSION); }
+
+    // 评分 & 平均分
+    function updateMovieAverage(movieId) {
+        let ratings = getRatings().filter(r => r.movieId === movieId);
+        let avg = ratings.length ? (ratings.reduce((a, b) => a + b.rating, 0) / ratings.length).toFixed(1) : 0;
+        let movies = getMovies();
+        let idx = movies.findIndex(m => m.id === movieId);
+        if (idx !== -1) { movies[idx].rating = parseFloat(avg); saveMovies(movies); }
+        return parseFloat(avg);
+    }
+    function setUserRating(userId, movieId, rating) {
+        let ratings = getRatings();
+        let idx = ratings.findIndex(r => r.userId === userId && r.movieId === movieId);
+        if (idx !== -1) ratings[idx].rating = rating;
+        else ratings.push({ id: Date.now(), userId, movieId, rating });
+        saveRatings(ratings);
+        return updateMovieAverage(movieId);
+    }
+    function getUserRating(userId, movieId) {
+        return getRatings().find(r => r.userId === userId && r.movieId === movieId)?.rating || 0;
+    }
+
+    function addReview(userId, movieId, content) {
+        let reviews = getReviews();
+        reviews.push({ id: Date.now(), userId, movieId, content, createdAt: new Date().toLocaleString() });
+        saveReviews(reviews);
+    }
+    function getMovieReviews(movieId) {
+        let reviews = getReviews();
+        let users = getUsers();
+        return reviews.filter(r => r.movieId === movieId).map(r => ({ ...r, username: users.find(u => u.id === r.userId)?.username || "匿名" }));
+    }
+    function toggleWishlist(userId, movieId) {
+        let wish = getWishlist();
+        let exists = wish.find(w => w.userId === userId && w.movieId === movieId);
+        if (exists) wish = wish.filter(w => !(w.userId === userId && w.movieId === movieId));
+        else wish.push({ userId, movieId });
+        saveWishlist(wish);
+        return !exists;
+    }
+    function isInWishlist(userId, movieId) { return getWishlist().some(w => w.userId === userId && w.movieId === movieId); }
+    function getUserWishlistMovies(userId) {
+        let wish = getWishlist().filter(w => w.userId === userId);
+        let movies = getMovies();
+        return wish.map(w => movies.find(m => m.id === w.movieId)).filter(m => m);
+    }
+    function getUserUploadedMovies(userId) { return getMovies().filter(m => m.uploadedBy === userId); }
+
+    // 新增电影
+    function addNewMovie(movieData, posterBase64, initRating) {
+        let movies = getMovies();
+        let newId = Date.now();
+        let ratingValue = parseFloat(initRating) || 0;
+        let newMovie = {
+            id: newId,
+            title: movieData.title,
+            year: parseInt(movieData.year) || new Date().getFullYear(),
+            director: movieData.director || "影迷",
+            description: movieData.description || "",
+            posterBase64: posterBase64 || "",
+            rating: ratingValue,
+            uploadedBy: movieData.uploadedBy
+        };
+        movies.push(newMovie);
+        saveMovies(movies);
+        if (ratingValue > 0 && movieData.uploadedBy) setUserRating(movieData.uploadedBy, newId, ratingValue);
+        return newMovie;
+    }
+
+    // 编辑电影 (所有字段均可修改)
+    function updateMovie(movieId, updatedData, newPosterBase64) {
+        let movies = getMovies();
+        let idx = movies.findIndex(m => m.id === movieId);
+        if (idx === -1) return false;
+        let oldMovie = movies[idx];
+        let newMovie = {
+            ...oldMovie,
+            title: updatedData.title,
+            year: parseInt(updatedData.year) || oldMovie.year,
+            director: updatedData.director,
+            description: updatedData.description,
+            posterBase64: newPosterBase64 !== undefined ? newPosterBase64 : oldMovie.posterBase64
+        };
+        movies[idx] = newMovie;
+        saveMovies(movies);
+        return true;
+    }
+
+    // ---------- UI 渲染 ----------
+    let currentRoute = 'home';
+    let searchKeyword = '';
+    let selectedMovieId = null;
+    let currentSort = 'latest';
+    const viewContainer = document.getElementById('mainView');
+    const searchInput = document.getElementById('searchInput');
+
+    function renderStarsInteractive(currentRating, onRate) {
+        const maxStars = 5;
+        const starValue = 2;
+        let container = document.createElement('div');
+        container.className = 'star-rating';
+        for (let i = 1; i <= maxStars; i++) {
+            let star = document.createElement('i');
+            let starScore = i * starValue;
+            let isActive = currentRating >= starScore - 0.1;
+            star.className = `fa${isActive ? 's' : 'r'} fa-star star ${isActive ? 'active-star' : 'inactive-star'}`;
+            star.style.fontSize = '1.8rem';
+            star.addEventListener('click', (e) => { e.stopPropagation(); onRate(starScore); });
+            container.appendChild(star);
+        }
+        return container;
+    }
+
+    function renderMovieList(movies, title = "全部电影") {
+        let user = getCurrentUser();
+        let sorted = [...movies];
+        if (currentSort === 'latest') sorted.sort((a, b) => b.id - a.id);
+        else sorted.sort((a, b) => b.rating - a.rating);
+        let html = `<div style="margin-bottom:12px; display:flex; justify-content:space-between;"><span>${title}</span><select id="sortSelect" class="sort-select" style="background:var(--bg-card); border-radius:40px; padding:4px 12px;"><option value="latest" ${currentSort==='latest'?'selected':''}>最新</option><option value="rating" ${currentSort==='rating'?'selected':''}>最高分</option></select></div><div class="movie-grid">`;
+        sorted.forEach(movie => {
+            let inWish = user ? isInWishlist(user.id, movie.id) : false;
+            let posterImg = movie.posterBase64 && movie.posterBase64.startsWith('data:') ? `<img src="${movie.posterBase64}">` : `<div style="font-size:2rem;">🎬</div>`;
+            let starDisplay = '';
+            let fullStars = Math.floor(movie.rating / 2);
+            for (let i = 0; i < 5; i++) starDisplay += i < fullStars ? '★' : '☆';
+            html += `<div class="movie-card" data-movie-id="${movie.id}">
+                        <div class="poster">${posterImg}</div>
+                        <div class="movie-info">
+                            <div class="movie-title">${escapeHtml(movie.title)} (${movie.year})</div>
+                            <div><span class="rating-stars">${starDisplay}</span> <span>${movie.rating.toFixed(1)}</span></div>
+                            <button class="wishlist-btn ${inWish ? 'active' : ''}" data-movie="${movie.id}" data-wishlist>${inWish ? '✔ 已想看' : '➕ 想看'}</button>
+                        </div>
+                    </div>`;
+        });
+        html += `</div>`;
+        viewContainer.innerHTML = html;
+        document.querySelectorAll('.movie-card').forEach(card => {
+            card.addEventListener('click', (e) => { if (!e.target.closest('[data-wishlist]')) showMovieDetail(parseInt(card.dataset.movieId)); });
+        });
+        document.querySelectorAll('[data-wishlist]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                let user = getCurrentUser();
+                if (!user) { alert('请先登录'); return; }
+                let mid = parseInt(btn.dataset.movie);
+                let newState = toggleWishlist(user.id, mid);
+                btn.classList.toggle('active', newState);
+                btn.innerHTML = newState ? '✔ 已想看' : '➕ 想看';
+            });
+        });
+        let sortSelect = document.getElementById('sortSelect');
+        if (sortSelect) sortSelect.addEventListener('change', (e) => { currentSort = e.target.value; renderHomePage(); });
+    }
+
+    function renderHomePage() {
+        let movies = getMovies();
+        if (searchKeyword) movies = movies.filter(m => m.title.toLowerCase().includes(searchKeyword.toLowerCase()));
+        renderMovieList(movies, "发现好电影");
+    }
+    function renderRanking() {
+        let movies = [...getMovies()].sort((a, b) => b.rating - a.rating).slice(0, 15);
+        renderMovieList(movies, "🏆 豆瓣高分榜");
+    }
+    function renderDiscover() {
+        let movies = [...getMovies()].sort((a, b) => b.id - a.id).slice(0, 12);
+        renderMovieList(movies, "✨ 新鲜上映 & 编辑推荐");
+    }
+
+    function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    // 打开编辑模态框
+    let editingMovieId = null;
+    function openEditModal(movieId) {
+        let user = getCurrentUser();
+        let movie = getMovies().find(m => m.id === movieId);
+        if (!movie) return;
+        // 允许任何登录用户编辑（为了满足“用户可以修改已有的电影的一切”，这里放开权限）
+        if (!user) { alert('请先登录再编辑'); return; }
+        editingMovieId = movieId;
+        document.getElementById('modalTitle').innerText = '编辑电影';
+        document.getElementById('editMovieTitle').value = movie.title;
+        document.getElementById('editMovieYear').value = movie.year;
+        document.getElementById('editMovieDirector').value = movie.director || '';
+        document.getElementById('editMovieDesc').value = movie.description || '';
+        let preview = document.getElementById('editPosterPreview');
+        if (movie.posterBase64) { preview.src = movie.posterBase64; preview.style.display = 'block'; }
+        else { preview.style.display = 'none'; }
+        let fileInput = document.getElementById('editMoviePoster');
+        fileInput.value = '';
+        let currentBase64 = movie.posterBase64 || '';
+        fileInput.onchange = (e) => {
+            let file = e.target.files[0];
+            if (file) {
+                let reader = new FileReader();
+                reader.onload = (ev) => { currentBase64 = ev.target.result; preview.src = currentBase64; preview.style.display = 'block'; };
+                reader.readAsDataURL(file);
+            }
+        };
+        let modal = document.getElementById('editMovieModal');
+        modal.style.display = 'flex';
+        const confirmBtn = document.getElementById('confirmEditBtn');
+        const newConfirm = () => {
+            let newTitle = document.getElementById('editMovieTitle').value.trim();
+            if (!newTitle) { alert('电影名称不能为空'); return; }
+            let newYear = document.getElementById('editMovieYear').value.trim();
+            if (!newYear) { alert('年份不能为空'); return; }
+            let newDirector = document.getElementById('editMovieDirector').value.trim() || '未知';
+            let newDesc = document.getElementById('editMovieDesc').value.trim() || '';
+            updateMovie(movieId, { title: newTitle, year: newYear, director: newDirector, description: newDesc }, currentBase64);
+            modal.style.display = 'none';
+            // 刷新当前视图
+            if (currentRoute === 'detail' && selectedMovieId === movieId) showMovieDetail(movieId);
+            else if (currentRoute === 'home') renderHomePage();
+            else if (currentRoute === 'ranking') renderRanking();
+            else if (currentRoute === 'discover') renderDiscover();
+            else if (currentRoute === 'profile') renderProfile();
+            else showMovieDetail(movieId);
+            alert('修改成功！');
+        };
+        confirmBtn.onclick = newConfirm;
+        document.getElementById('closeEditModal').onclick = () => modal.style.display = 'none';
+    }
+
+    async function showMovieDetail(movieId) {
+        let movie = getMovies().find(m => m.id === movieId);
+        if (!movie) return;
+        selectedMovieId = movieId;
+        let user = getCurrentUser();
+        let userId = user?.id;
+        let userRating = userId ? getUserRating(userId, movieId) : 0;
+        let reviews = getMovieReviews(movieId);
+        let inWish = userId ? isInWishlist(userId, movieId) : false;
+        let posterImg = movie.posterBase64 ? `<img src="${movie.posterBase64}">` : `<div style="font-size:3rem;">🎞️</div>`;
+
+        let ratingWidget = '';
+        if (userId) {
+            let ratingContainer = document.createElement('div');
+            ratingContainer.appendChild(renderStarsInteractive(userRating, async (score) => {
+                await setUserRating(userId, movieId, score);
+                showMovieDetail(movieId);
+            }));
+            ratingWidget = ratingContainer.outerHTML;
+        } else {
+            let starDisplay = '';
+            let fullStars = Math.floor(movie.rating / 2);
+            for (let i = 0; i < 5; i++) starDisplay += i < fullStars ? '★' : '☆';
+            ratingWidget = `<div>⭐ ${starDisplay} ${movie.rating.toFixed(1)}/10</div>`;
+        }
+
+        let commentsHtml = reviews.map(r => `<div style="border-bottom:1px solid var(--border-light); padding:12px 0;"><b>${escapeHtml(r.username)}</b><br>${escapeHtml(r.content)}<div style="font-size:11px;">${r.createdAt}</div></div>`).join('');
+        if (!commentsHtml) commentsHtml = '<div>暂无评论，写一条吧~</div>';
+
+        let detailHtml = `
+            <div class="detail-container">
+                <div class="detail-header">
+                    <div class="detail-poster">${posterImg}</div>
+                    <div style="flex:1">
+                        <h2>${escapeHtml(movie.title)} (${movie.year})</h2>
+                        <p>导演：${escapeHtml(movie.director || '未知')}</p>
+                        <p>${escapeHtml(movie.description || '暂无简介')}</p>
+                        <div style="font-size:1.6rem; font-weight:700; color:var(--accent);">${movie.rating.toFixed(1)}</div>
+                        ${ratingWidget}
+                        <div class="button-group">
+                            <button id="detailWishBtn" class="wishlist-btn ${inWish ? 'active' : ''}" style="width:auto; padding:8px 20px;">${inWish ? '✔ 已想看' : '➕ 想看'}</button>
+                            <button id="editMovieBtn" class="btn-outline" style="padding:8px 20px;"><i class="fas fa-edit"></i> 编辑电影</button>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top:24px;">
+                    <h3>📝 短评</h3>
+                    <div id="commentList">${commentsHtml}</div>
+                    ${userId ? `<textarea id="newComment" rows="2" placeholder="写下你的感受..." style="width:100%; border-radius:20px; padding:10px; margin-top:8px;"></textarea><button id="submitCommentBtn" class="btn-primary" style="margin-top:8px;">发表评论</button>` : '<p><a href="#" id="loginToComment">登录后参与评论</a></p>'}
+                </div>
+                <button id="backHomeBtn" style="margin-top:20px; background:transparent; border:1px solid var(--border-light); padding:8px 20px; border-radius:40px;">← 返回首页</button>
+            </div>`;
+        viewContainer.innerHTML = detailHtml;
+
+        document.getElementById('backHomeBtn')?.addEventListener('click', () => { currentRoute = 'home'; renderHomePage(); setActiveNav('home'); });
+        document.getElementById('editMovieBtn')?.addEventListener('click', () => openEditModal(movieId));
+        if (userId) {
+            document.getElementById('submitCommentBtn')?.addEventListener('click', () => {
+                let content = document.getElementById('newComment').value.trim();
+                if (content) { addReview(userId, movieId, content); showMovieDetail(movieId); } else alert('评论不能为空');
+            });
+            let wishBtn = document.getElementById('detailWishBtn');
+            if (wishBtn) wishBtn.addEventListener('click', () => { let ns = toggleWishlist(userId, movieId); wishBtn.innerHTML = ns ? '✔ 已想看' : '➕ 想看'; wishBtn.classList.toggle('active', ns); });
+        } else {
+            document.getElementById('loginToComment')?.addEventListener('click', (e) => { e.preventDefault(); openLoginModal(); });
+        }
+        currentRoute = 'detail';
+    }
+
+    function renderProfile() {
+        let user = getCurrentUser();
+        if (!user) {
+            viewContainer.innerHTML = `<div class="profile-section"><h3>请先登录</h3><button class="btn-primary" id="profileLoginBtn">登录豆瓣</button></div>`;
+            document.getElementById('profileLoginBtn')?.addEventListener('click', openLoginModal);
+            return;
+        }
+        let wishMovies = getUserWishlistMovies(user.id);
+        let myUploads = getUserUploadedMovies(user.id);
+        let myReviews = getReviews().filter(r => r.userId === user.id).map(r => ({ ...r, movieTitle: getMovies().find(m => m.id === r.movieId)?.title }));
+        let wishHtml = wishMovies.map(m => `<div class="mini-movie"><div>${m.posterBase64 ? '<img src="'+m.posterBase64+'" width="100%" style="border-radius:12px;">' : '🎬'}</div><div><strong>${escapeHtml(m.title)}</strong></div><button class="remove-wish" data-id="${m.id}" style="background:var(--accent); border:none; border-radius:30px; padding:4px 8px; margin-top:5px;">取消想看</button></div>`).join('');
+        let uploadHtml = myUploads.map(m => `<div class="mini-movie"><div>${m.posterBase64 ? '<img src="'+m.posterBase64+'" width="100%">' : '🎬'}</div><div>${escapeHtml(m.title)}</div><div>⭐ ${m.rating}</div><div class="edit-mini" data-id="${m.id}"><i class="fas fa-pen"></i></div></div>`).join('');
+        viewContainer.innerHTML = `<div class="profile-section"><h2><i class="fas fa-user-circle"></i> ${escapeHtml(user.username)}</h2><h3>📌 想看清单 (${wishMovies.length})</h3><div class="wishlist-grid" id="wishGrid">${wishHtml || '<p>暂无</p>'}</div><h3>🎥 我上传的电影 (${myUploads.length})</h3><div class="wishlist-grid" id="uploadGrid">${uploadHtml || '<p>暂无上传</p>'}</div><h3>✍️ 我的评论</h3><div>${myReviews.map(r => `<div style="border-bottom:1px solid var(--border-light); padding:8px 0;"><b>${escapeHtml(r.movieTitle)}</b><br>${escapeHtml(r.content)}</div>`).join('') || '无评论'}</div></div>`;
+        document.querySelectorAll('.remove-wish').forEach(btn => { btn.addEventListener('click', () => { toggleWishlist(user.id, parseInt(btn.dataset.id)); renderProfile(); }); });
+        document.querySelectorAll('.edit-mini').forEach(btn => { btn.addEventListener('click', (e) => { e.stopPropagation(); let mid = parseInt(btn.dataset.id); openEditModal(mid); }); });
+    }
+
+    function openLoginModal() {
+        let modal = document.getElementById('loginModal');
+        modal.style.display = 'flex';
+        document.getElementById('modalUsername').value = '';
+        document.getElementById('modalPassword').value = '';
+        document.getElementById('loginError').innerText = '';
+        document.getElementById('modalConfirmBtn').onclick = () => {
+            let username = document.getElementById('modalUsername').value.trim();
+            let pwd = document.getElementById('modalPassword').value.trim();
+            if (!username) { document.getElementById('loginError').innerText = '用户名不能为空'; return; }
+            if (!pwd) { document.getElementById('loginError').innerText = '请输入密码'; return; }
+            let result = loginUser(username, pwd);
+            if (result.success) {
+                localStorage.setItem(STORAGE.SESSION, result.user.id);
+                modal.style.display = 'none';
+                updateUIBasedOnAuth();
+                if (currentRoute === 'home') renderHomePage();
+                else if (currentRoute === 'profile') renderProfile();
+                else if (currentRoute === 'detail' && selectedMovieId) showMovieDetail(selectedMovieId);
+                else renderHomePage();
+            } else {
+                document.getElementById('loginError').innerText = '登录失败，请重试';
+            }
+        };
+        document.getElementById('modalClose').onclick = () => modal.style.display = 'none';
+    }
+
+    function updateUIBasedOnAuth() {
+        let user = getCurrentUser();
+        let span = document.getElementById('usernameDisplay');
+        let loginBtn = document.getElementById('loginBtn');
+        let logoutBtn = document.getElementById('logoutBtn');
+        if (user) { span.innerText = `👤 ${user.username}`; loginBtn.style.display = 'none'; logoutBtn.style.display = 'inline-block'; }
+        else { span.innerText = '未登录'; loginBtn.style.display = 'inline-block'; logoutBtn.style.display = 'none'; }
+    }
+
+    function setActiveNav(active) {
+        document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active-link'));
+        document.querySelector(`[data-nav="${active}"]`)?.classList.add('active-link');
+    }
+
+    function openUploadModal() {
+        if (!getCurrentUser()) { alert('请先登录'); return; }
+        let modal = document.getElementById('editMovieModal');
+        editingMovieId = null;
+        document.getElementById('modalTitle').innerText = '上传新电影';
+        document.getElementById('editMovieTitle').value = '';
+        document.getElementById('editMovieYear').value = '';
+        document.getElementById('editMovieDirector').value = '';
+        document.getElementById('editMovieDesc').value = '';
+        document.getElementById('editPosterPreview').style.display = 'none';
+        let currentBase64 = '';
+        let fileInput = document.getElementById('editMoviePoster');
+        fileInput.value = '';
+        fileInput.onchange = (e) => {
+            let file = e.target.files[0];
+            if (file) {
+                let reader = new FileReader();
+                reader.onload = (ev) => { currentBase64 = ev.target.result; let preview = document.getElementById('editPosterPreview'); preview.src = currentBase64; preview.style.display = 'block'; };
+                reader.readAsDataURL(file);
+            }
+        };
+        modal.style.display = 'flex';
+        const confirmBtn = document.getElementById('confirmEditBtn');
+        const newConfirm = () => {
+            let title = document.getElementById('editMovieTitle').value.trim();
+            if (!title) { alert('电影名称不能为空'); return; }
+            let year = document.getElementById('editMovieYear').value.trim();
+            if (!year) { alert('年份不能为空'); return; }
+            let director = document.getElementById('editMovieDirector').value.trim() || '影迷上传';
+            let desc = document.getElementById('editMovieDesc').value.trim() || '用户分享';
+            addNewMovie({ title, year, director, description: desc, uploadedBy: getCurrentUser().id }, currentBase64, 0);
+            modal.style.display = 'none';
+            if (currentRoute === 'home') renderHomePage();
+            else if (currentRoute === 'profile') renderProfile();
+            else renderHomePage();
+            alert(`《${title}》上传成功！`);
+        };
+        confirmBtn.onclick = newConfirm;
+        document.getElementById('closeEditModal').onclick = () => modal.style.display = 'none';
+    }
+
+    // 主题系统
+    function applyTheme(theme, customColor) {
+        document.body.classList.remove('light', 'dark', 'custom-theme');
+        if (theme === 'dark') document.body.classList.add('dark');
+        else if (theme === 'custom') { document.body.classList.add('custom-theme'); let col = customColor || document.getElementById('customPrimaryColor').value; document.body.style.setProperty('--custom-primary', col); }
+        else document.body.classList.add('light');
+        localStorage.setItem('app_theme', theme);
+        localStorage.setItem('custom_color', document.getElementById('customPrimaryColor').value);
+    }
+
+    // 初始化
+    window.addEventListener('load', () => {
+        initData();
+        updateUIBasedOnAuth();
+        renderHomePage();
+        currentRoute = 'home';
+        setActiveNav('home');
+        searchInput.addEventListener('input', (e) => { searchKeyword = e.target.value; if (currentRoute === 'home') renderHomePage(); });
+        document.querySelectorAll('[data-nav]').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                let nav = link.dataset.nav;
+                if (nav === 'home') { currentRoute = 'home'; renderHomePage(); setActiveNav('home'); }
+                else if (nav === 'discover') { currentRoute = 'discover'; renderDiscover(); setActiveNav('discover'); }
+                else if (nav === 'ranking') { currentRoute = 'ranking'; renderRanking(); setActiveNav('ranking'); }
+                else if (nav === 'profile') { currentRoute = 'profile'; renderProfile(); setActiveNav('profile'); }
+            });
+        });
+        document.getElementById('loginBtn').addEventListener('click', openLoginModal);
+        document.getElementById('logoutBtn').addEventListener('click', () => { logout(); updateUIBasedOnAuth(); renderHomePage(); currentRoute = 'home'; setActiveNav('home'); });
+        document.getElementById('fabUploadBtn').addEventListener('click', openUploadModal);
+        document.querySelectorAll('.theme-btn').forEach(btn => btn.addEventListener('click', () => applyTheme(btn.dataset.theme, document.getElementById('customPrimaryColor').value)));
+        document.getElementById('customPrimaryColor').addEventListener('input', (e) => applyTheme('custom', e.target.value));
+        let savedTheme = localStorage.getItem('app_theme') || 'light';
+        applyTheme(savedTheme, localStorage.getItem('custom_color') || '#42bd56');
+    });
+</script>
+</body>
+</html>
